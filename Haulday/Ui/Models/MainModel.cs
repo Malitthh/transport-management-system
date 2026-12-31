@@ -26,17 +26,7 @@ namespace Haulday.Ui.Models
         {
             _user = user;
             SignOut = new Command(signOut);
-            var pages = new (string Title, Permission Needed, Func<Page> Create)[]
-            {
-                ("Board", Permission.SeeWork, () => new BoardPage(user, today)),
-                ("Transports", Permission.SeeWork, () => Pages.Transports(user, today)),
-                ("Customers", Permission.SeeWork, () => Pages.Customers(user)),
-                ("Vehicles", Permission.SeeWork, () => Pages.Vehicles(user, today)),
-                ("Products", Permission.SeeWork, () => Pages.Products(user)),
-                ("Income", Permission.SeeIncome, () => new IncomePage(user, today, askWhereToSave)),
-                ("Users", Permission.ManageUsers, () => Pages.Users(user)),
-            };
-            Items = pages.Where(page => user.Can(page.Needed))
+            Items = PagesFor(user, today, askWhereToSave)
                 .Select(page => new NavItem(page.Title, () => Show(page.Title, page.Create))).ToList();
             Items[0].Open.Execute(null);
         }
@@ -54,6 +44,23 @@ namespace Haulday.Ui.Models
                 var isNamedAfterRole = string.Equals(_user.Name, $"{_user.Role}", StringComparison.OrdinalIgnoreCase);
                 return isNamedAfterRole ? role : $"{_user.Name}, {role}";
             }
+        }
+
+        /// <summary>The pages this user may open. None is made before somebody opens it.</summary>
+        public static IReadOnlyList<(string Title, Func<Page> Create)> PagesFor(
+            User user, DateTime today, Func<string> askWhereToSave)
+        {
+            var pages = new (string Title, Permission Needed, Func<Page> Create)[]
+            {
+                ("Board", Permission.SeeWork, () => new BoardPage(user, today)),
+                ("Transports", Permission.SeeWork, () => new RecordPage(Pages.Transports(user, today))),
+                ("Customers", Permission.SeeWork, () => new RecordPage(Pages.Customers(user))),
+                ("Vehicles", Permission.SeeWork, () => new RecordPage(Pages.Vehicles(user, today))),
+                ("Products", Permission.SeeWork, () => new RecordPage(Pages.Products(user))),
+                ("Income", Permission.SeeIncome, () => new IncomePage(user, today, askWhereToSave)),
+                ("Users", Permission.ManageUsers, () => new RecordPage(Pages.Users(user))),
+            };
+            return pages.Where(page => user.Can(page.Needed)).Select(page => (page.Title, page.Create)).ToList();
         }
 
         private void Show(string title, Func<Page> create)

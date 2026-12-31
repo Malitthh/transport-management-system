@@ -6,6 +6,7 @@ namespace Haulday.Models
     /// <summary>
     /// The business rules. A model calls them while it is made, so wrong data cannot reach the database
     /// from any window. Each rule returns the cleaned value or explains the problem to the user.
+    /// The Check rules need facts from the database, so a store reads the facts and asks here.
     /// </summary>
     internal static class Rules
     {
@@ -41,5 +42,34 @@ namespace Haulday.Models
 
         public static bool Fits(string productSize, string vehicleSize) =>
             Array.IndexOf(SizesSmallToLarge, productSize) <= Array.IndexOf(SizesSmallToLarge, vehicleSize);
+
+        public static void CheckSize(string product, string productSize, string vehicleSize)
+        {
+            if (!Fits(productSize, vehicleSize))
+                throw new UserError($"{product} ({productSize}) does not fit in a {vehicleSize} vehicle.");
+        }
+
+        /// <summary>A vehicle with work ahead cannot go to repair: someone would be left waiting.</summary>
+        public static void CheckRepair(Vehicle vehicle, int jobsAhead)
+        {
+            if (vehicle.Condition == Vehicle.InRepair && jobsAhead > 0)
+            {
+                throw new UserError(
+                    $"{vehicle.Plate} still has work ahead ({jobsAhead}). Give it to another vehicle first.");
+            }
+        }
+
+        /// <summary>Nobody changes their own role, so there is always an admin left.</summary>
+        public static void CheckRoleChange(User user, int id, Role newRole)
+        {
+            if (id == user.Id && newRole != user.Role)
+                throw new UserError("You cannot change your own role. Ask another admin.");
+        }
+
+        public static void CheckAccountDelete(User user, int id)
+        {
+            if (id == user.Id)
+                throw new UserError("You cannot delete your own account. Ask another admin.");
+        }
     }
 }

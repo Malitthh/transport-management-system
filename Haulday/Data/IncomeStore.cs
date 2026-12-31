@@ -20,15 +20,13 @@ namespace Haulday.Data
         public static IReadOnlyList<(DateTime Month, long Amount)> ByMonth(User user, DateTime today, int months)
         {
             Access.Require(user, Permission.SeeIncome);
-            var first = new DateTime(today.Year, today.Month, 1).AddMonths(1 - months);
+            var first = Income.FirstMonth(today, months);
             var amounts = Database.Query(
                 @"select year(Pickup) as Year, month(Pickup) as Month, sum(cast(Amount as bigint)) as Amount
                   from Transports where Pickup >= @first group by year(Pickup), month(Pickup)",
                 ("@first", first)).Rows.Cast<DataRow>()
                 .ToDictionary(row => new DateTime((int)row["Year"], (int)row["Month"], 1), row => (long)row["Amount"]);
-            return Enumerable.Range(0, months).Select(first.AddMonths)
-                .Select(month => (month, amounts.TryGetValue(month, out var amount) ? amount : 0))
-                .ToList();
+            return Income.EveryMonth(first, months, amounts);
         }
 
         public static IReadOnlyList<(string Name, long Amount)> BestCustomers(User user, int count)

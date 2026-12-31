@@ -9,12 +9,15 @@ namespace Haulday.Data
     /// </summary>
     internal static class Access
     {
-        public static void Require(User user, Permission permission)
+        public static void Require(User user, Permission permission) =>
+            Check(Database.Value("select Role from Users where Id = @id", ("@id", user.Id)), permission);
+
+        /// <summary>Decides with the role as it is saved now. Null means the account was deleted.</summary>
+        public static void Check(object savedRole, Permission permission)
         {
-            var role = Database.Value("select Role from Users where Id = @id", ("@id", user.Id));
-            if (role == null)
+            if (savedRole == null)
                 throw new UserError("Your account no longer exists. Ask an admin.");
-            if (!Roles.Allows(ParseRole(role), permission))
+            if (!Roles.Allows(ParseRole(savedRole), permission))
                 throw new UserError("Your role does not allow this. Ask an admin.");
         }
 

@@ -1,5 +1,6 @@
 using System;
 using Haulday.Models;
+using Haulday.Ui.Models;
 using Xunit;
 
 namespace Haulday.Tests
@@ -79,6 +80,42 @@ namespace Haulday.Tests
         [InlineData("12345678", true)]
         public void Password_has_at_least_8_characters(string password, bool accepted) =>
             AssertRule(accepted, () => Rules.Password(password));
+
+        [Fact]
+        [Trait("Risk", "R3")]
+        public void Product_that_is_too_big_is_explained()
+        {
+            var error = Assert.Throws<UserError>(() => Rules.CheckSize("Dining table", "Large", "Small"));
+
+            Assert.Equal("Dining table (Large) does not fit in a Small vehicle.", error.Message);
+            Rules.CheckSize("Dining table", "Large", "Large");
+        }
+
+        [Theory]
+        [Trait("Risk", "R3")]
+        [InlineData("20", null)]
+        [InlineData(" 20 ", null)]
+        [InlineData("heavy", "Weight must be a whole number above zero")]
+        [InlineData("12.5", "Weight must be a whole number above zero")]
+        [InlineData("99999999999", "Weight must be a whole number above zero")]
+        public void Weight_that_is_not_a_whole_number_is_explained(string typed, string expected)
+        {
+            var field = new TextField("Weight in kg", "Weight") { Text = typed };
+
+            Assert.Equal(expected, Record.Exception(() => { Order(weight: field.Number); })?.Message);
+        }
+
+        [Theory]
+        [Trait("Risk", "R2")]
+        [InlineData(Vehicle.InRepair, 0, null)]
+        [InlineData(Vehicle.InRepair, 1, "HD-301 still has work ahead (1). Give it to another vehicle first.")]
+        [InlineData(Vehicle.Ready, 1, null)]
+        public void Vehicle_with_work_ahead_cannot_go_to_repair(string condition, int jobsAhead, string expected)
+        {
+            var van = new Vehicle("HD-301", "Van", "Electric", "Small", 2024, condition, "White van");
+
+            Assert.Equal(expected, Record.Exception(() => Rules.CheckRepair(van, jobsAhead))?.Message);
+        }
 
         private static void AssertRule(bool accepted, Func<object> create)
         {

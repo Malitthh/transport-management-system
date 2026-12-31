@@ -103,8 +103,7 @@ namespace Haulday.Data
                 "select Name, Size from Products where Id = @id", ("@id", order.ProductId)).Rows[0];
             var vehicle = (string)Database.Value(
                 "select Size from Vehicles where Plate = @plate", ("@plate", order.Vehicle));
-            if (!Rules.Fits((string)product["Size"], vehicle))
-                throw new UserError($"{product["Name"]} ({product["Size"]}) does not fit in a {vehicle} vehicle.");
+            Rules.CheckSize((string)product["Name"], (string)product["Size"], vehicle);
         }
 
         private static IReadOnlyList<Trip> Trips(string sql, params (string, object)[] values) =>

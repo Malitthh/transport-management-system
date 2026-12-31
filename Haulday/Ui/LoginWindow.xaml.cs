@@ -1,4 +1,5 @@
 using System.Windows;
+using Haulday.Data;
 using Haulday.Models;
 using Haulday.Ui.Models;
 
@@ -9,7 +10,7 @@ namespace Haulday.Ui
         public LoginWindow()
         {
             InitializeComponent();
-            DataContext = new LoginModel(user =>
+            DataContext = new LoginModel(UserStore.Login, user =>
             {
                 SignedIn = user;
                 Close();
