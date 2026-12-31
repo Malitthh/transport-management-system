@@ -1,22 +1,33 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
+using System.Data.SqlClient;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Forms;
+using e_Shift_ManagementSystem.Data;
 
 namespace e_Shift_ManagementSystem
 {
     internal static class Program
     {
-        /// <summary>
-        /// The main entry point for the application.
-        /// </summary>
         [STAThread]
-        static void Main()
+        private static void Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Login());
+
+            try
+            {
+                if (args.Contains("--reset-database"))
+                    Database.Recreate();
+                else
+                    Database.EnsureCreated();
+            }
+            catch (SqlException error)
+            {
+                Dialogs.Show("The app cannot reach SQL Server LocalDB. See \"What you need\" in the README.\n\n" + error.Message);
+                return;
+            }
+
+            Application.Run(Navigator.Start(new Login()));
         }
     }
 }
