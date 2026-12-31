@@ -3,10 +3,10 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using eShift.Tests.Support;
+using Haulday.Tests.Support;
 using Xunit;
 
-namespace eShift.Tests
+namespace Haulday.Tests
 {
     /// <summary>The repo checks itself: code style, and that every test serves a risk in the strategy.</summary>
     [Trait("Category", "Rules")]
@@ -20,6 +20,17 @@ namespace eShift.Tests
                 .SelectMany(path => CodeRules.Check(path.Substring(Repo.Root.Length + 1), File.ReadAllLines(path)));
 
             Assert.Empty(problems);
+        }
+
+        [Fact]
+        public void Screen_files_have_no_long_lines()
+        {
+            var app = Path.Combine(Repo.Root, "Haulday");
+            var screens = Directory.EnumerateFiles(app, "*.xaml", SearchOption.AllDirectories)
+                .Where(path => !Regex.IsMatch(path, @"[\\/](bin|obj)[\\/]"));
+
+            Assert.All(screens, path => Assert.DoesNotContain(
+                File.ReadAllLines(path), line => line.Length > CodeRules.MaxLineLength));
         }
 
         [Theory]
@@ -47,7 +58,7 @@ namespace eShift.Tests
         }
 
         private static IEnumerable<string> RisksOf(MethodInfo test) =>
-            test.GetCustomAttributesData()
+            test.GetCustomAttributesData().Concat(test.DeclaringType.GetCustomAttributesData())
                 .Where(data => data.AttributeType == typeof(TraitAttribute))
                 .Where(data => (string)data.ConstructorArguments[0].Value == "Risk")
                 .Select(data => (string)data.ConstructorArguments[1].Value);

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace eShift.Tests.Support
+namespace Haulday.Tests.Support
 {
     /// <summary>
     /// The writing rules of this repo, as code. A comment has at most 2 lines, or 5 above a type.
@@ -10,7 +10,7 @@ namespace eShift.Tests.Support
     /// </summary>
     internal static class CodeRules
     {
-        private const int MaxLineLength = 120;
+        public const int MaxLineLength = 120;
         private const int MaxCommentLines = 2;
         private const int MaxTypeCommentLines = 5;
 

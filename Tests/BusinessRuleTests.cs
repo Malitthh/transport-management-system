@@ -1,8 +1,8 @@
 using System;
-using e_Shift_ManagementSystem.Models;
+using Haulday.Models;
 using Xunit;
 
-namespace eShift.Tests
+namespace Haulday.Tests
 {
     /// <summary>The rules alone, without a database or a window. They run in a moment.</summary>
     [Trait("Category", "Rules")]
@@ -47,17 +47,17 @@ namespace eShift.Tests
         [Trait("Risk", "R4")]
         [InlineData("12345678", false)]
         [InlineData("123456789", true)]
-        [InlineData("+94110000000", true)]
+        [InlineData("+61491570006", true)]
         [InlineData("123456789012345", true)]
         [InlineData("1234567890123456", false)]
-        [InlineData("011-000-0000", false)]
+        [InlineData("0491-570-006", false)]
         [InlineData("call me", false)]
         public void Phone_has_9_to_15_digits(string phone, bool accepted) =>
             AssertRule(accepted, () => NewCustomer(phone: phone));
 
         [Theory]
         [Trait("Risk", "R4")]
-        [InlineData("a@b.lk", true)]
+        [InlineData("a@b.au", true)]
         [InlineData(" name@example.com ", true)]
         [InlineData("name.example.com", false)]
         [InlineData("name@example", false)]
@@ -90,11 +90,11 @@ namespace eShift.Tests
         }
 
         private static TransportOrder Order(int weight = 10, int amount = 100, int deliveryAfterDays = 1) =>
-            new TransportOrder("Customer", "PLATE", "Product", Day, Day.AddDays(deliveryAfterDays), "A", "B",
+            new TransportOrder(1, 1, "HD-101", Day, Day.AddDays(deliveryAfterDays), "A", "B",
                 weight, amount);
 
         private static Customer NewCustomer(
-            string phone = "0110000000", string email = "name@example.com", DateTime? born = null) =>
+            string phone = "0491570006", string email = "name@example.com", DateTime? born = null) =>
             new Customer("Name", phone, "Address", born ?? new DateTime(1990, 1, 1), Day, "Female", 3, email);
     }
 }

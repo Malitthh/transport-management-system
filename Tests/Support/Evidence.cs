@@ -1,9 +1,10 @@
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
-using System.Windows.Forms;
+using System.Threading;
 
-namespace eShift.Tests.Support
+namespace Haulday.Tests.Support
 {
     /// <summary>Saves screenshots and reports in Tests/TestResults/evidence, to show what the tests saw.</summary>
     internal static class Evidence
@@ -14,13 +15,25 @@ namespace eShift.Tests.Support
         public static void Save(string fileName, byte[] content) =>
             File.WriteAllBytes(Path.Combine(Folder, fileName), content);
 
-        public static void Screenshot(Form form, string name)
+        public static void Screenshot(AppWindow app, string name)
         {
-            using (var picture = new Bitmap(form.Width, form.Height))
-            {
-                form.DrawToBitmap(picture, new Rectangle(Point.Empty, form.Size));
-                picture.Save(Path.Combine(Folder, name + ".png"));
-            }
+            using (var picture = Capture(app))
+                picture.Save(Path.Combine(Folder, name + ".png"), ImageFormat.Png);
+        }
+
+        /// <summary>A photo of the screen itself, so it shows what a person sees and not what WPF meant to draw.</summary>
+        public static Bitmap Capture(AppWindow app)
+        {
+            const int oneFrameOnTheScreen = 150;
+            app.Window.Topmost = true;
+            app.Settle();
+            Thread.Sleep(oneFrameOnTheScreen);
+
+            var corner = app.Content.PointToScreen(new System.Windows.Point(0, 0));
+            var picture = new Bitmap((int)app.Content.ActualWidth, (int)app.Content.ActualHeight);
+            using (var camera = Graphics.FromImage(picture))
+                camera.CopyFromScreen((int)corner.X, (int)corner.Y, 0, 0, picture.Size);
+            return picture;
         }
     }
 
