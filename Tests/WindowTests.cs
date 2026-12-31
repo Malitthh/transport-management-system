@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Haulday.Data;
@@ -286,7 +287,8 @@ namespace Haulday.Tests
             app.All<Control>().Where(control => control is Button || IsInput(control));
 
         private static bool IsInput(Control control) =>
-            control is TextBox || control is PasswordBox || control is ComboBox || control is DatePicker;
+            control is PasswordBox || control is ComboBox || control is DatePicker
+            || (control is TextBox && !(control is DatePickerTextBox)); // It has no edge: the date field around it has one.
 
         // Looks at the real pixels: a line across the left side of the input must meet something darker than paper.
         private static void AssertInputsHaveAnEdge(AppWindow app)
