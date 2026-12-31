@@ -286,9 +286,10 @@ namespace Haulday.Tests
         private static IEnumerable<Control> Controls(AppWindow app) =>
             app.All<Control>().Where(control => control is Button || IsInput(control));
 
+        // The text inside a date field has no edge of its own. The date field around it has one.
         private static bool IsInput(Control control) =>
             control is PasswordBox || control is ComboBox || control is DatePicker
-            || (control is TextBox && !(control is DatePickerTextBox)); // It has no edge: the date field around it has one.
+            || (control is TextBox && !(control is DatePickerTextBox));
 
         // Looks at the real pixels: a line across the left side of the input must meet something darker than paper.
         private static void AssertInputsHaveAnEdge(AppWindow app)
