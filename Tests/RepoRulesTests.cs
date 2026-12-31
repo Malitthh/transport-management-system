@@ -42,11 +42,15 @@ namespace Haulday.Tests
             Assert.Contains(expected, Assert.Single(CodeRules.Check("Sample.cs", code.Split('\n'))));
 
         [Fact]
-        public void Every_risk_has_a_test_and_every_test_has_a_risk()
+        public void Strategy_says_for_every_risk_where_it_is_tested_or_that_it_is_not()
         {
             var strategy = File.ReadAllText(Path.Combine(Repo.Root, "docs", "TEST-STRATEGY.md"));
-            var risks = Regex.Matches(strategy, @"^\| (R\d+) \|", RegexOptions.Multiline)
-                .Cast<Match>().Select(row => row.Groups[1].Value);
+            var notTested = strategy.Substring(strategy.IndexOf("## What is not tested"));
+            var risks = Regex.Matches(strategy, @"^\| (R\d+) \|.*\|([^|]*)\|\r?$", RegexOptions.Multiline).Cast<Match>()
+                .ToDictionary(
+                    row => row.Groups[1].Value,
+                    row => Regex.Matches(row.Groups[2].Value, @"`(\w+)`").Cast<Match>()
+                        .Select(name => name.Groups[1].Value).ToList());
             var tests = typeof(RepoRulesTests).Assembly.GetTypes()
                 .Where(type => type != typeof(RepoRulesTests))
                 .SelectMany(type => type.GetMethods())
@@ -54,7 +58,23 @@ namespace Haulday.Tests
                 .ToList();
 
             Assert.All(tests, test => Assert.NotEmpty(RisksOf(test)));
-            Assert.Equal(risks.OrderBy(risk => risk), tests.SelectMany(RisksOf).Distinct().OrderBy(risk => risk));
+            Assert.Equal(
+                tests.SelectMany(test => RisksOf(test).Select(risk => $"{risk} {test.DeclaringType.Name}"))
+                    .Distinct().OrderBy(line => line),
+                risks.SelectMany(risk => risk.Value.Select(name => $"{risk.Key} {name}")).OrderBy(line => line));
+            Assert.All(risks, risk => Assert.True(
+                risk.Value.Count > 0 || Regex.IsMatch(notTested, $@"\b{risk.Key}\b"), risk.Key));
+        }
+
+        [Fact]
+        public void Tests_need_no_database_no_window_and_no_other_program()
+        {
+            var more = new Regex(@"\w+Store\.\w+\(|\bDatabase\.|\bSqlConnection\b|\bProcess\.|\b(Main|Login)Window\b");
+            var tests = Directory.EnumerateFiles(Path.Combine(Repo.Root, "Tests"), "*.cs", SearchOption.AllDirectories)
+                .Where(path => !Regex.IsMatch(path, @"[\\/](bin|obj)[\\/]") && !path.EndsWith("RepoRulesTests.cs"));
+
+            Assert.Matches(more, "ProductStore.Add(user, desk);");
+            Assert.All(tests, path => Assert.DoesNotMatch(more, File.ReadAllText(path)));
         }
 
         private static IEnumerable<string> RisksOf(MethodInfo test) =>

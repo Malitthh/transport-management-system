@@ -5,8 +5,7 @@ using Xunit;
 
 namespace Haulday.Tests
 {
-    /// <summary>The rules alone, without a database or a window. They run in a moment.</summary>
-    [Trait("Category", "Rules")]
+    /// <summary>What a customer, an order and a vehicle must look like, with values at each limit.</summary>
     public class BusinessRuleTests
     {
         private static readonly DateTime Day = new DateTime(2027, 5, 10);

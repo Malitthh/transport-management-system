@@ -12,14 +12,12 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      # The runner's screen is smaller than the app's window, and Windows would cut the screenshots.
-      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - run: dotnet format --verify-no-changes
       - run: dotnet test --logger "console;verbosity=normal" --logger "html;LogFileName=report.html"
       - uses: actions/upload-artifact@v7
