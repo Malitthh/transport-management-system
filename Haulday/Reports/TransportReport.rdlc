@@ -844,7 +844,6 @@
       </Fields>
       <rd:DataSetInfo>
         <rd:DataSetName>DataSet1</rd:DataSetName>
-        <rd:SchemaPath>C:\Users\malit\source\repos\e-Shift_ManagementSystem\e-Shift_ManagementSystem\DataSet1.xsd</rd:SchemaPath>
         <rd:TableName>TransportTbl</rd:TableName>
         <rd:TableAdapterFillMethod />
         <rd:TableAdapterGetDataMethod />
