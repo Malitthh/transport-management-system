@@ -2,6 +2,7 @@ using System;
 using System.Data;
 using System.Linq;
 using System.Security.Cryptography;
+using e_Shift_ManagementSystem.Models;
 
 namespace e_Shift_ManagementSystem.Data
 {
@@ -12,18 +13,25 @@ namespace e_Shift_ManagementSystem.Data
         public static DataTable All() => Database.Query(
             "select UId as Id, UName as Name, UPhone as Phone, UJoinDate as Joined from UsersTbl order by UId");
 
-        public static void Add(string name, string phone, string password, DateTime joined, bool isAdmin = false) => Database.Execute(
-            "insert into UsersTbl (UName, UPhone, UPassword, UJoinDate, UIsAdmin) values (@name, @phone, @hash, @joined, @isAdmin)",
-            ("@name", name), ("@phone", phone), ("@hash", Hash(password)), ("@joined", joined.Date), ("@isAdmin", isAdmin));
+        public static void Add(string name, string phone, string password, DateTime joined, bool isAdmin = false) =>
+            Database.Execute(
+                @"insert into UsersTbl (UName, UPhone, UPassword, UJoinDate, UIsAdmin)
+                  values (@name, @phone, @hash, @joined, @isAdmin)",
+                ("@name", name), ("@phone", Rules.Phone(phone)), ("@hash", Hash(Rules.Password(password))),
+                ("@joined", joined.Date), ("@isAdmin", isAdmin));
 
         /// <summary>An empty password keeps the old one.</summary>
-        public static void Update(int id, string name, string phone, string password, DateTime joined) => Database.InTransaction(run =>
-        {
-            run("update UsersTbl set UName = @name, UPhone = @phone, UJoinDate = @joined where UId = @id",
-                ("@id", id), ("@name", name), ("@phone", phone), ("@joined", joined.Date));
-            if (password != "")
-                run("update UsersTbl set UPassword = @hash where UId = @id", ("@id", id), ("@hash", Hash(password)));
-        });
+        public static void Update(int id, string name, string phone, string password, DateTime joined) =>
+            Database.InTransaction(run =>
+            {
+                run("update UsersTbl set UName = @name, UPhone = @phone, UJoinDate = @joined where UId = @id",
+                    ("@id", id), ("@name", name), ("@phone", Rules.Phone(phone)), ("@joined", joined.Date));
+                if (password != "")
+                {
+                    run("update UsersTbl set UPassword = @hash where UId = @id",
+                        ("@id", id), ("@hash", Hash(Rules.Password(password))));
+                }
+            });
 
         public static void Delete(int id)
         {
@@ -31,11 +39,15 @@ namespace e_Shift_ManagementSystem.Data
                 throw new UserError("The admin account cannot be removed.");
         }
 
-        public static bool CanLogin(string name, string password) =>
-            Matches(password, (string)Database.Value("select UPassword from UsersTbl where UName = @name", ("@name", name)));
-
-        public static bool IsAdminPassword(string password) =>
-            Matches(password, (string)Database.Value("select top 1 UPassword from UsersTbl where UIsAdmin = 1"));
+        /// <summary>Returns the user, or null when the name or the password is wrong.</summary>
+        public static User Login(string name, string password)
+        {
+            var found = Database.Query(
+                "select UName, UPassword, UIsAdmin from UsersTbl where UName = @name", ("@name", name));
+            if (found.Rows.Count == 0 || !Matches(password, (string)found.Rows[0]["UPassword"]))
+                return null;
+            return new User((string)found.Rows[0]["UName"], (bool)found.Rows[0]["UIsAdmin"]);
+        }
 
         private static string Hash(string password)
         {
@@ -45,10 +57,9 @@ namespace e_Shift_ManagementSystem.Data
             return Convert.ToBase64String(salt) + ":" + Convert.ToBase64String(Derive(password, salt));
         }
 
+        // Compares every byte, so the time it takes gives no hint about the password.
         private static bool Matches(string password, string saved)
         {
-            if (saved == null)
-                return false;
             var parts = saved.Split(':');
             var expected = Convert.FromBase64String(parts[1]);
             var actual = Derive(password, Convert.FromBase64String(parts[0]));

@@ -12,7 +12,7 @@ create table CustomersTbl (
 
 create table ProductTbl (
     Proid          int identity primary key,
-    ProName        nvarchar(100) not null,
+    ProName        nvarchar(100) not null unique,
     ProductCode    nvarchar(20)  not null unique,
     ProSize        nvarchar(10)  not null,
     ProDescription nvarchar(200) not null

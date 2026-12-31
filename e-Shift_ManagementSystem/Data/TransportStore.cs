@@ -1,5 +1,5 @@
-using System;
 using System.Data;
+using e_Shift_ManagementSystem.Models;
 
 namespace e_Shift_ManagementSystem.Data
 {
@@ -11,35 +11,35 @@ namespace e_Shift_ManagementSystem.Data
                      DeliveryDate as Delivery, PickupLocation as [From], Destination as [To], Weight, Amount
               from TransportTbl order by Transportid");
 
-        public static void Add(string customer, string vehicle, string product, DateTime pickup, DateTime delivery, string from, string to, int weight, int amount)
+        public static void Add(TransportOrder order)
         {
-            CheckDates(pickup, delivery);
+            CheckSize(order);
             Database.InTransaction(run =>
             {
-                Book(run, vehicle);
-                run(@"insert into TransportTbl (CustName, Vehicle, Products, PickupDate, DeliveryDate, PickupLocation, Destination, Weight, Amount)
+                Book(run, order.Vehicle);
+                run(@"insert into TransportTbl (CustName, Vehicle, Products, PickupDate, DeliveryDate,
+                                                PickupLocation, Destination, Weight, Amount)
                       values (@customer, @vehicle, @product, @pickup, @delivery, @from, @to, @weight, @amount)",
-                    ("@customer", customer), ("@vehicle", vehicle), ("@product", product), ("@pickup", pickup.Date),
-                    ("@delivery", delivery.Date), ("@from", from), ("@to", to), ("@weight", weight), ("@amount", amount));
+                    Values(order));
             });
         }
 
-        public static void Update(int id, string customer, string vehicle, string product, DateTime pickup, DateTime delivery, string from, string to, int weight, int amount)
+        public static void Update(int id, TransportOrder order)
         {
-            CheckDates(pickup, delivery);
+            CheckSize(order);
             var previous = VehicleOf(id);
             Database.InTransaction(run =>
             {
-                if (vehicle != previous)
+                if (order.Vehicle != previous)
                 {
-                    Book(run, vehicle);
+                    Book(run, order.Vehicle);
                     Release(run, id, previous);
                 }
-                run(@"update TransportTbl set CustName = @customer, Vehicle = @vehicle, Products = @product, PickupDate = @pickup,
-                             DeliveryDate = @delivery, PickupLocation = @from, Destination = @to, Weight = @weight, Amount = @amount
+                run(@"update TransportTbl set CustName = @customer, Vehicle = @vehicle, Products = @product,
+                             PickupDate = @pickup, DeliveryDate = @delivery, PickupLocation = @from,
+                             Destination = @to, Weight = @weight, Amount = @amount
                       where Transportid = @id",
-                    ("@id", id), ("@customer", customer), ("@vehicle", vehicle), ("@product", product), ("@pickup", pickup.Date),
-                    ("@delivery", delivery.Date), ("@from", from), ("@to", to), ("@weight", weight), ("@amount", amount));
+                    Values(order, ("@id", id)));
             });
         }
 
@@ -57,9 +57,22 @@ namespace e_Shift_ManagementSystem.Data
             (string)Database.Value("select Vehicle from TransportTbl where Transportid = @id", ("@id", id))
             ?? throw new UserError("That transport no longer exists.");
 
+        private static void CheckSize(TransportOrder order)
+        {
+            var product = (string)Database.Value(
+                "select ProSize from ProductTbl where ProName = @name", ("@name", order.Product));
+            var vehicle = (string)Database.Value(
+                "select VSize from VehicleTbl where VPlate = @plate", ("@plate", order.Vehicle));
+            if (!Rules.Fits(product, vehicle))
+                throw new UserError($"{order.Product} is {product}. It does not fit in a {vehicle} vehicle.");
+        }
+
         private static void Book(Database.Runner run, string plate)
         {
-            if (run("update VehicleTbl set VAvailability = 'No' where VPlate = @plate and VAvailability = 'Yes'", ("@plate", plate)) == 0)
+            var booked = run(
+                "update VehicleTbl set VAvailability = 'No' where VPlate = @plate and VAvailability = 'Yes'",
+                ("@plate", plate));
+            if (booked == 0)
                 throw new UserError("That vehicle is not available.");
         }
 
@@ -69,10 +82,10 @@ namespace e_Shift_ManagementSystem.Data
               and not exists (select 1 from TransportTbl where Vehicle = @plate and Transportid > @id)",
             ("@id", transportId), ("@plate", plate));
 
-        private static void CheckDates(DateTime pickup, DateTime delivery)
-        {
-            if (delivery.Date < pickup.Date)
-                throw new UserError("The delivery date cannot be before the pickup date.");
-        }
+        private static (string, object)[] Values(TransportOrder order, params (string, object)[] more) =>
+            Database.Join(more,
+                ("@customer", order.Customer), ("@vehicle", order.Vehicle), ("@product", order.Product),
+                ("@pickup", order.Pickup.Date), ("@delivery", order.Delivery), ("@from", order.From),
+                ("@to", order.To), ("@weight", order.Weight), ("@amount", order.Amount));
     }
 }

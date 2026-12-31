@@ -3,6 +3,7 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Windows.Forms;
 using e_Shift_ManagementSystem.Data;
+using e_Shift_ManagementSystem.Ui;
 
 namespace e_Shift_ManagementSystem
 {
@@ -13,6 +14,7 @@ namespace e_Shift_ManagementSystem
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Theme.UseScreenScale();
 
             try
             {
@@ -23,11 +25,30 @@ namespace e_Shift_ManagementSystem
             }
             catch (SqlException error)
             {
-                Dialogs.Show("The app cannot reach SQL Server LocalDB. See \"What you need\" in the README.\n\n" + error.Message);
+                MessageBox.Show(
+                    "The app cannot reach SQL Server LocalDB. See \"What you need\" in the README.\n\n" + error.Message,
+                    "e-Shift");
                 return;
             }
 
-            Application.Run(Navigator.Start(new Login()));
+            while (ShowApp())
+            {
+            }
+        }
+
+        /// <summary>Returns true when the user signed out and the sign-in must be shown again.</summary>
+        private static bool ShowApp()
+        {
+            using (var login = new LoginWindow())
+            {
+                if (login.ShowDialog() != DialogResult.OK)
+                    return false;
+                using (var main = new MainWindow(login.SignedIn))
+                {
+                    Application.Run(main);
+                    return main.SignedOut;
+                }
+            }
         }
     }
 }

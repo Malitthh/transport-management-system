@@ -3,15 +3,10 @@ using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.IO;
+using System.Linq;
 
 namespace e_Shift_ManagementSystem.Data
 {
-    /// <summary>A problem the user can fix. The message is written for them.</summary>
-    public class UserError : Exception
-    {
-        public UserError(string message) : base(message) { }
-    }
-
     /// <summary>The only place that opens a connection. Values always go in as parameters.</summary>
     internal static class Database
     {
@@ -57,11 +52,13 @@ namespace e_Shift_ManagementSystem.Data
         {
             SqlConnection.ClearAllPools();
             using (var master = OpenMaster())
+            {
                 RunOn(master, $@"if db_id('{Name}') is not null
                                  begin
                                      alter database [{Name}] set single_user with rollback immediate;
                                      drop database [{Name}];
                                  end");
+            }
         }
 
         public static DataTable Query(string sql, params (string Name, object Value)[] values)
@@ -111,6 +108,9 @@ namespace e_Shift_ManagementSystem.Data
             }
         }
 
+        public static (string, object)[] Join((string, object)[] first, params (string, object)[] second) =>
+            first.Concat(second).ToArray();
+
         private static SqlConnection Open()
         {
             var connection = new SqlConnection(ConnectionString);
@@ -126,7 +126,8 @@ namespace e_Shift_ManagementSystem.Data
             return connection;
         }
 
-        private static SqlCommand Command(SqlConnection connection, SqlTransaction transaction, string sql, (string Name, object Value)[] values)
+        private static SqlCommand Command(
+            SqlConnection connection, SqlTransaction transaction, string sql, (string Name, object Value)[] values)
         {
             var command = new SqlCommand(sql, connection, transaction);
             foreach (var (name, value) in values)

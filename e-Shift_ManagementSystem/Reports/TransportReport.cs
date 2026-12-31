@@ -1,15 +1,17 @@
-using Microsoft.Reporting.WinForms;
 using e_Shift_ManagementSystem.Data;
+using Microsoft.Reporting.WinForms;
 
-namespace e_Shift_ManagementSystem
+namespace e_Shift_ManagementSystem.Reports
 {
     internal static class TransportReport
     {
         public static byte[] CreatePdf()
         {
             var rows = Database.Query(
-                @"select Transportid, CustName, Vehicle, Products, convert(char(10), PickupDate, 23) as PickupDate,
-                         convert(char(10), DeliveryDate, 23) as DeliveryDate, PickupLocation, Destination, Weight, Amount
+                @"select Transportid, CustName, Vehicle, Products,
+                         convert(char(10), PickupDate, 23) as PickupDate,
+                         convert(char(10), DeliveryDate, 23) as DeliveryDate,
+                         PickupLocation, Destination, Weight, Amount
                   from TransportTbl order by Transportid");
 
             using (var report = new LocalReport())
