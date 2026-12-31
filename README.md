@@ -48,7 +48,12 @@ The first start creates the database and fills it with a week of work, so the bo
 | `frontdesk` | `frontdesk123` | The daily work | Customers |
 | `accountant` | `accountant123` | The daily work and income | Nothing |
 
-These logins are for practising. Before real work, sign in as admin and change them.
+These logins are for practising. Before real customers go in:
+
+- Sign in as admin and change all four passwords. Everybody can read them here.
+- Know where the lock is. Haulday checks the role before every read and every change, but the app talks to the database directly. Somebody who may open the database with another program sees everything. On a shared SQL Server, give that access only to people you would make an admin.
+
+Haulday sends nothing over the internet and writes no log. The data stays in your database.
 
 To throw everything away and start again:
 

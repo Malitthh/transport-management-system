@@ -49,4 +49,6 @@ A test should be as low as possible and as high as needed.
 
 - How the report looks. The test only knows it is a PDF; open `transport-report.pdf` from the test results and look.
 - Windows display settings of 125% and more. WPF scales by itself, but nobody has checked every page.
+- The database without the app. Roles are checked in the app's own code, so another program with access to the
+  database goes around them. A small server between the two would close that.
 - Many people at once. Two desks are tested, a hundred are not.
