@@ -1,0 +1,50 @@
+<Window x:Class="Haulday.Ui.LoginWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Haulday.Ui.Controls"
+        Title="Haulday" Width="1180" Height="740" MinWidth="860" MinHeight="620" Background="White"
+        FocusManager.FocusedElement="{Binding ElementName=UserName}"
+        FontFamily="{StaticResource TextFont}" FontSize="15" Foreground="{StaticResource Ink}"
+        Icon="/Haulday;component/Ui/app.ico" UseLayoutRounding="True" WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="460" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Margin="64,48">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                <Viewbox Height="40">
+                    <ContentPresenter ContentTemplate="{StaticResource Mark}" Content="Haulday" />
+                </Viewbox>
+                <TextBlock Margin="13,6,0,0" VerticalAlignment="Center" FontFamily="{StaticResource SignFont}"
+                           FontSize="37"
+                           Foreground="{StaticResource Blue}" Text="Haulday" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Small}"
+                       Text="Forgot your password? Ask your admin for a new one." TextWrapping="Wrap" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource Headline}" Margin="0,0,0,16" FontSize="38" Text="Sign in" />
+                <ContentPresenter Content="User name" ContentTemplate="{StaticResource FieldLabel}" />
+                <TextBox x:Name="UserName" Margin="0,0,0,12" AutomationProperties.Name="User name"
+                         Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                <ContentPresenter Content="Password" ContentTemplate="{StaticResource FieldLabel}" />
+                <PasswordBox AutomationProperties.Name="Password" c:Secret.Text="{Binding Password}" />
+                <TextBlock MinHeight="34" Padding="0,10,0,4" AutomationProperties.LiveSetting="Assertive"
+                           FontWeight="Bold" Foreground="{StaticResource Red}" Text="{Binding Message}"
+                           TextWrapping="Wrap" />
+                <Button Height="46" Command="{Binding SignIn}" Content="Sign in" IsDefault="True"
+                        Style="{StaticResource Primary}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- AlignmentX keeps the truck in the picture when the window gets narrow. -->
+        <Rectangle Grid.Column="1">
+            <Rectangle.Fill>
+                <ImageBrush AlignmentX="Center" AlignmentY="Bottom" Stretch="UniformToFill"
+                            ImageSource="/Haulday;component/Ui/Photos/Road.jpg" />
+            </Rectangle.Fill>
+        </Rectangle>
+    </Grid>
+</Window>
