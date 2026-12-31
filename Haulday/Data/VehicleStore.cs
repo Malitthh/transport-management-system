@@ -41,18 +41,13 @@ namespace Haulday.Data
                 Values(vehicle));
         }
 
-        /// <summary>A vehicle with work ahead cannot go to repair: someone would be left waiting.</summary>
         public static void Update(User user, Vehicle vehicle, DateTime today)
         {
             Access.Require(user, Permission.ChangeFleet);
             var jobs = (int)Database.Value(
                 "select count(*) from Transports where Vehicle = @plate and Delivery >= @today",
                 ("@plate", vehicle.Plate), ("@today", today.Date));
-            if (vehicle.Condition == Vehicle.InRepair && jobs > 0)
-            {
-                throw new UserError(
-                    $"{vehicle.Plate} still has work ahead ({jobs}). Give it to another vehicle first.");
-            }
+            Rules.CheckRepair(vehicle, jobs);
 
             Database.Execute(
                 @"update Vehicles set Type = @type, Fuel = @fuel, Size = @size, Year = @year,

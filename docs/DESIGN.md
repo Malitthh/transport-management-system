@@ -21,7 +21,7 @@ A driver reads a sign in a second, at 100 km/h. A dispatcher needs the same. Tha
 | Stripes | In repair, cannot be used |
 | Red `#A3261B` | A problem you can fix |
 
-Orange is loud, so it is kept for the thing that matters most. A test counts the orange signs and compares them with the trips on the road (`Orange_is_only_used_for_trips_on_the_road`).
+Orange is loud, so it is kept for the thing that matters most. A test checks that only a trip that is on the road today is marked for it (`Sign_says_if_the_trip_is_on_the_road_today`). That the mark is drawn in orange is checked by eye.
 
 **Colour never works alone.** Repair has a pattern, a status has a word, and today has its own column. About one man in twelve does not see colours the way you do.
 
@@ -42,16 +42,15 @@ Plain words, the ones used at the desk: "on the road", not "in transit". A butto
 
 ## Measured, not guessed
 
-These are tests, so a later change cannot break them without anyone seeing it:
+One thing can be worked out from the colours alone, so it is a test: text has enough contrast on its background (`Colours_have_enough_contrast_to_read`).
 
-| What | Where |
-|---|---|
-| Text has enough contrast on its background | `Text_is_readable_on_its_background` |
-| No text is cut and nothing is covered, also in the smallest window | `Page_shows_everything_whole` |
-| Every input has an edge you can see | `Every_input_has_an_edge_that_can_be_seen` |
-| Everything has a name for screen readers | `Everything_that_can_be_used_has_a_name_for_screen_readers` |
+The rest needs eyes. Look at these after every change to a window:
 
-One of them earned its place at once. The password box drew its edge in a colour of its own, so light that the box could hardly be seen. It looked fine in the design file. The test looks at a photo of the real screen, and found it.
+- No text is cut and nothing is covered, also in the smallest window
+- Every input has an edge you can see
+- The Tab key reaches everything, and a screen reader has a name for it
+
+Look at the running app, not at the design file. The password box once drew its edge in a colour of its own, so light that the box could hardly be seen. In the design file it looked fine.
 
 ## Where to change things
 

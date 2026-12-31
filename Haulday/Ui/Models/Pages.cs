@@ -18,7 +18,7 @@ namespace Haulday.Ui.Models
             "White semi-trailer", "Red semi-trailer",
         };
 
-        public static RecordPage Customers(User user)
+        public static RecordSetup Customers(User user)
         {
             var name = new TextField("Name", "Name");
             var email = new TextField("E-mail", "Email");
@@ -33,7 +33,7 @@ namespace Haulday.Ui.Models
                 name.Words, phone.Words, address.Words, born.Date, joined.Date, (string)gender.Id, (int)rating.Id,
                 email.Words);
 
-            return new RecordPage(new RecordSetup
+            return new RecordSetup
             {
                 Title = "Customers",
                 Thing = "customer",
@@ -46,10 +46,10 @@ namespace Haulday.Ui.Models
                 Add = () => CustomerStore.Add(user, Read()),
                 Update = id => CustomerStore.Update(user, (int)id, Read()),
                 Delete = id => CustomerStore.Delete(user, (int)id),
-            });
+            };
         }
 
-        public static RecordPage Products(User user)
+        public static RecordSetup Products(User user)
         {
             var name = new TextField("Name", "Name");
             var code = new TextField("Code", "Code");
@@ -58,7 +58,7 @@ namespace Haulday.Ui.Models
             SideBySide(code, size);
             Product Read() => new Product(name.Words, code.Words, (string)size.Id, description.Words);
 
-            return new RecordPage(new RecordSetup
+            return new RecordSetup
             {
                 Title = "Products",
                 Thing = "product",
@@ -71,10 +71,10 @@ namespace Haulday.Ui.Models
                 Add = () => ProductStore.Add(user, Read()),
                 Update = id => ProductStore.Update(user, (int)id, Read()),
                 Delete = id => ProductStore.Delete(user, (int)id),
-            });
+            };
         }
 
-        public static RecordPage Vehicles(User user, DateTime today)
+        public static RecordSetup Vehicles(User user, DateTime today)
         {
             const int oldestYear = 1990;
             var years = Enumerable.Range(oldestYear, today.Year - oldestYear + 1).Reverse().Cast<object>();
@@ -91,7 +91,7 @@ namespace Haulday.Ui.Models
                 plate.Words, (string)type.Id, (string)fuel.Id, (string)size.Id, (int)year.Id, (string)condition.Id,
                 (string)photo.Id);
 
-            return new RecordPage(new RecordSetup
+            return new RecordSetup
             {
                 Title = "Vehicles",
                 Thing = "vehicle",
@@ -107,10 +107,10 @@ namespace Haulday.Ui.Models
                 Add = () => VehicleStore.Add(user, Read()),
                 Update = id => VehicleStore.Update(user, Read(), today),
                 Delete = id => VehicleStore.Delete(user, (string)id),
-            });
+            };
         }
 
-        public static RecordPage Transports(User user, DateTime today)
+        public static RecordSetup Transports(User user, DateTime today)
         {
             object current = null;
             var customer = new ChoiceField("Customer", "CustomerId", () => Choices(CustomerStore.All(user), "Phone"));
@@ -153,7 +153,7 @@ namespace Haulday.Ui.Models
                 (int)customer.Id, (int)product.Id, (string)vehicle.Id, pickup.Date, delivery.Date,
                 from.Words, to.Words, weight.Number, amount.Number);
 
-            return new RecordPage(new RecordSetup
+            return new RecordSetup
             {
                 Title = "Transports",
                 Thing = "transport",
@@ -166,19 +166,19 @@ namespace Haulday.Ui.Models
                 Add = () => TransportStore.Add(user, Read()),
                 Update = id => TransportStore.Update(user, (int)id, Read()),
                 Delete = id => TransportStore.Delete(user, (int)id),
-            });
+            };
         }
 
         /// <summary>A new transport that already knows the vehicle and the day.</summary>
         public static RecordPage BookTransport(User user, DateTime today, string plate, DateTime day)
         {
-            var page = Transports(user, today);
+            var page = new RecordPage(Transports(user, today));
             page.Fields.OfType<DayField>().ToList().ForEach(field => field.Day = day);
             page.Fields.Single(field => field.Column == "Vehicle").Show(plate);
             return page;
         }
 
-        public static RecordPage Users(User user)
+        public static RecordSetup Users(User user)
         {
             var name = new TextField("User name", "Name");
             var phone = new TextField("Phone", "Phone");
@@ -189,7 +189,7 @@ namespace Haulday.Ui.Models
             Account Read() => new Account(
                 name.Words, phone.Words, password.Text, joined.Date, Access.ParseRole(role.Id));
 
-            return new RecordPage(new RecordSetup
+            return new RecordSetup
             {
                 Title = "Users",
                 Thing = "user",
@@ -203,7 +203,7 @@ namespace Haulday.Ui.Models
                 Add = () => UserStore.Add(user, Read()),
                 Update = id => UserStore.Update(user, (int)id, Read()),
                 Delete = id => UserStore.Delete(user, (int)id),
-            });
+            };
         }
 
         private static RecordLine TransportLine(DataRow row, DateTime today)
@@ -216,7 +216,7 @@ namespace Haulday.Ui.Models
                 Trip.NameOf(state), ToneOf(state), $"{row["Vehicle"]}, ${row["Amount"]:N0}");
         }
 
-        private static RecordLine VehicleLine(DataRow row, ISet<string> free)
+        public static RecordLine VehicleLine(DataRow row, ISet<string> free)
         {
             var plate = (string)row["Plate"];
             var (status, tone) = (string)row["Condition"] == Vehicle.InRepair ? (Vehicle.InRepair, Tone.Quiet)

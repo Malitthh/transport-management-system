@@ -9,7 +9,7 @@ How we write code here, and why. The weak examples are from the first version of
 | Single responsibility | A class has one reason to change | `Rules` decides, `TransportStore` saves, `RecordPage` shows |
 | Don't repeat yourself | A fact lives in one place | `Roles`: menus and database ask the same table |
 | Open for more, closed for change | Add without editing what works | A new role is one line in `Roles` and one word in `Schema.sql`. A new page is one `RecordSetup` |
-| Dependencies are passed in | A class is given what it needs | `BoardPage(user, today)`: tests choose the day |
+| Dependencies are passed in | A class is given what it needs | `BoardWeek(plan, monday, today, ...)`: tests choose the day and the trips |
 | Valid from the start | Wrong data cannot exist | `TransportOrder` refuses weight 0 while it is made |
 | Fail loudly | Hide no bug | Only `UserError` becomes a message. Anything else may stop the app |
 | Least privilege | People get what their work needs, no more | `Access.Require` at the top of every store method |
@@ -30,13 +30,13 @@ string Query = "select count(*) from UsersTbl where UName='" + UNameTb.Text
 Database.Query("select Id, Name, PasswordHash, Role from Users where Name = @name", ("@name", name));
 ```
 
-Type `admin' --` as the name in the weak version, and the rest of the line becomes a comment. The password is never checked. With a parameter it is only a strange name. `Wrong_login_is_refused` tries exactly this.
+Type `admin' --` as the name in the weak version, and the rest of the line becomes a comment. The password is never checked. With a parameter it is only a strange name. Try it by hand.
 
 ### 2. Never keep a password
 
 The weak version saved passwords as they were typed, and the admin's password was `"password"`, written in the code. Anyone who copied the file had them all.
 
-Now only a salted hash is kept, made with 100,000 rounds. It can check a password and cannot give it back. `Passwords_are_never_stored_as_typed` looks into the table.
+Now only a salted hash is kept, made with 100,000 rounds. It can check a password and cannot give it back. It is all in `PasswordHash`, and `Password_is_never_saved_as_typed` checks it.
 
 ### 3. Hiding a button is not a lock
 
@@ -45,7 +45,7 @@ Now only a salted hash is kept, made with 100,000 rounds. It can check a passwor
 Access.Require(user, Permission.ChangeTransports);
 ```
 
-The menu hides pages to be polite. The store refuses, whoever calls it. The role is read from the database each time, so someone who lost it an hour ago is refused at once. `RoleTests` calls every method with every role.
+The menu hides pages to be polite. The store refuses, whoever calls it. The role is read from the database each time, so someone who lost it an hour ago is refused at once. `AccessTests` reads the first line of every store method, and tries the lock with every role.
 
 ### 4. Check and save in one step
 
@@ -55,7 +55,7 @@ cmd.ExecuteNonQuery();   // books
 UpdateVehicle();         // then marks the vehicle as taken
 ```
 
-Two desks can both see the vehicle as free before either books. Asking again just before is not enough either; it only makes the gap smaller. `Reserve` in `TransportStore` first writes to the vehicle's row, inside the transaction. The second desk has to wait there, and then sees the first booking. A test lets two threads try it ten times.
+Two desks can both see the vehicle as free before either books. Asking again just before is not enough either; it only makes the gap smaller. `Reserve` in `TransportStore` first writes to the vehicle's row, inside the transaction. The second desk has to wait there, and then sees the first booking. Only a real database can prove this, so no unit test covers it. The [test strategy](TEST-STRATEGY.md#check-by-hand) says how to check it by hand.
 
 ### 5. Ask for facts, not for flags
 
@@ -94,6 +94,26 @@ catch (SqlException error) when (Duplicate.Contains(error.Number))
 ### 9. The clock is an input
 
 `DateTime.Today` is read in one place, `App`, and passed on. In the tests today is always Thursday 13 May 2027. Without that, a board test passes on Tuesday and fails on Sunday. The one exception is the rule for a date of birth, which only asks if the day is before today.
+
+### 10. Keep the rule apart from the question
+
+This weak one is younger. It stood in `VehicleStore.Update` until the tests had to work without a database.
+
+```csharp
+// weak: to test the rule you need a database, a vehicle and a trip
+var jobs = (int)Database.Value("select count(*) from Transports where ...");
+if (vehicle.Condition == Vehicle.InRepair && jobs > 0)
+    throw new UserError($"{vehicle.Plate} still has work ahead ({jobs}). ...");
+```
+
+```csharp
+// better: the store asks for the fact, the rule decides
+Rules.CheckRepair(vehicle, jobs);
+```
+
+Now one line tests the rule with 0 jobs and another with 1. `BoardWeek` is the same idea for the whole board: a plan goes in, and what to draw comes out.
+
+It does not work everywhere. `Reserve` must check and save in one step (see 4), so that rule stays in SQL.
 
 ## Comments
 

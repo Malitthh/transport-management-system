@@ -48,7 +48,7 @@ namespace Haulday.Ui.Models
             }
         }
 
-        private static IReadOnlyList<IncomeBar> Bars<T>(IReadOnlyList<(T Key, long Amount)> rows, Func<T, string> name)
+        public static IReadOnlyList<IncomeBar> Bars<T>(IReadOnlyList<(T Key, long Amount)> rows, Func<T, string> name)
         {
             var most = rows.Select(row => row.Amount).DefaultIfEmpty(0).Max();
             return rows.Select(row => new IncomeBar(

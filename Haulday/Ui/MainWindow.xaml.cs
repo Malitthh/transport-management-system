@@ -8,11 +8,10 @@ namespace Haulday.Ui
 {
     internal partial class MainWindow : Window
     {
-        /// <param name="askWhereToSave">Returns a path, or null to stop. Tests give their own answer.</param>
-        public MainWindow(User user, DateTime today, Func<string> askWhereToSave = null)
+        public MainWindow(User user, DateTime today)
         {
             InitializeComponent();
-            DataContext = new MainModel(user, today, askWhereToSave ?? AskWhereToSave, () =>
+            DataContext = new MainModel(user, today, AskWhereToSave, () =>
             {
                 SignedOut = true;
                 Close();

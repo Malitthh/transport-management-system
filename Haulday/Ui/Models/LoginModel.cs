@@ -1,19 +1,20 @@
 using System;
-using Haulday.Data;
 using Haulday.Models;
 
 namespace Haulday.Ui.Models
 {
     internal sealed class LoginModel : Observable
     {
+        private readonly Func<string, string, User> _login;
         private readonly Action<User> _signedIn;
         private string _name = "";
         private string _password = "";
         private string _message = "";
 
-        public LoginModel(Action<User> signedIn)
+        /// <param name="login">Returns the user, or null when the name or the password is wrong.</param>
+        public LoginModel(Func<string, string, User> login, Action<User> signedIn)
         {
-            _signedIn = signedIn;
+            (_login, _signedIn) = (login, signedIn);
             SignIn = new Command(TrySignIn);
         }
 
@@ -24,7 +25,7 @@ namespace Haulday.Ui.Models
 
         private void TrySignIn()
         {
-            var user = UserStore.Login(Name.Trim(), Password);
+            var user = _login(Name.Trim(), Password);
             if (user != null)
             {
                 _signedIn(user);

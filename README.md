@@ -28,7 +28,7 @@ All names, phone numbers and prices are made up.
 
 - Windows 10 or 11
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Check it with `dotnet --version`
-- [SQL Server Express LocalDB](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb). Check it with `sqllocaldb info`. Visual Studio brings it along with the "Data storage and processing" workload
+- [SQL Server Express LocalDB](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb), to run the app. The tests do not need it. Check it with `sqllocaldb info`. Visual Studio brings it along with the "Data storage and processing" workload
 - [Git](https://git-scm.com/downloads)
 
 ## Quick start
@@ -81,13 +81,13 @@ For each step ask: *would this help or hurt the people at work?* That question i
 dotnet test
 ```
 
-You should see **142 tests pass**. Windows open and close by themselves meanwhile, so leave the mouse alone. The tests use their own database, `HauldayTests`, and never touch yours.
+You should see **167 tests pass**. They are unit tests: they call the rules directly, open no window and need no database. So you can go on working meanwhile, and your data is never touched.
 
 ```powershell
 # one risk, for example double bookings
 dotnet test --filter "Risk=R2"
 
-# only the writing rules; needs no database and no screen
+# only the rules for the repo itself: comments, line length, the strategy page
 dotnet test --filter "Category=Rules"
 
 # before a pull request
@@ -95,17 +95,18 @@ dotnet format --verify-no-changes
 dotnet test
 ```
 
-Pictures of every page and the PDF report land in `Tests/TestResults/evidence`.
+Unit tests cannot see a window or a real database. What that leaves open, and how to check it by hand in ten minutes, is in the [test strategy](docs/TEST-STRATEGY.md#what-is-not-tested).
 
 ## How it is laid out
 
 ```
 Haulday/Models/       the business: roles, rules, orders. No window, no SQL
-Haulday/Data/         the database: one store per table, and the lock for roles
+Haulday/Data/         the database: one store per table, the lock for roles, the password hash
 Haulday/Reports/      the PDF
 Haulday/Ui/Models/    what a page knows and can do. No window, so it is easy to follow
 Haulday/Ui/           how it looks
-Tests/                rules, database, screens and the real program
+Tests/                unit tests: the rules, the roles, the board, the forms
+Tests/Support/        sample data in memory, and the writing rules
 docs/                 test strategy, code guide, design guide
 ```
 
@@ -113,40 +114,40 @@ A booking travels from the top to the bottom: the page collects it, `TransportOr
 
 ## Write your first test
 
-Question: *can two products have the same code?* Put this inside the class in `Tests/DataTests.cs`:
+Question: *someone types a phone number with spaces, the way it is printed on a card. What does the app say?* Put this inside the class in `Tests/BusinessRuleTests.cs`:
 
 ```csharp
 [Fact]
 [Trait("Risk", "R4")]
-public void Product_code_is_used_once()
+public void Phone_number_with_spaces_is_explained()
 {
-    var desk = new Product("Standing desk", "P-001", "Medium", "Flat pack");
+    var error = Assert.Throws<UserError>(() => NewCustomer(phone: "0491 570 006"));
 
-    var error = Record.Exception(() => ProductStore.Add(As(Role.Dispatcher), desk));
-
-    Assert.Equal("That name, code or licence plate is already used.", error?.Message);
+    Assert.Equal("The phone number must have 9 to 15 digits", error.Message);
 }
 ```
 
 Run it alone:
 
 ```powershell
-dotnet test --filter "FullyQualifiedName~Product_code_is_used_once"
+dotnet test --filter "FullyQualifiedName~Phone_number_with_spaces_is_explained"
 ```
 
-Then **make it fail on purpose**: change `P-001` to `P-999` and run it again. A test you have never seen fail may be checking nothing.
+Then **make it fail on purpose**: take the spaces out of the number and run it again. A test you have never seen fail may be checking nothing.
+
+Now read the message once more, as the person at the desk. They typed ten digits, and the app asks for 9 to 15. The test is green and the message is still no help. Seeing that is your job, not the test's. How would you change the rule?
 
 ## Practise, from easy to hard
 
-These are real gaps in the app, not invented ones.
+These are real gaps in the app, not invented ones. Put each new rule in `Haulday/Models`, where a unit test can reach it without a database. What needs a window or two desks, check by hand.
 
 | Task | It is good when |
 |---|---|
 | 1. Income counts planned trips as if they were paid already. Show both amounts | A trip that ends today is on the right side, and a test says which side that is |
-| 2. Stop someone from deleting a transport that is on the road | The message says why, and a test covers yesterday, today and tomorrow |
+| 2. Stop someone from deleting a transport that is on the road | The message says why, and a test covers a trip that ended yesterday, ends today and starts tomorrow |
 | 3. Give each vehicle a limit in kilograms. Today only the size is compared | One rule, one new column, and tests at the limit and one above it |
 | 4. Lock an account after five wrong passwords | A test proves that the right password is refused too, and an admin can open it again |
-| 5. Two people change the same transport. The last one wins and nobody notices | The second person is told, and nothing they typed is lost |
+| 5. Two people change the same transport. The last one wins and nobody notices | The second person is told, and nothing they typed is lost. Try it with two windows |
 | 6. Write down who booked and changed what | The accountant can read it, and nobody can change it |
 
 ## Read next
@@ -161,7 +162,6 @@ These are real gaps in the app, not invented ones.
 |---|---|
 | "Haulday cannot reach SQL Server LocalDB" | Run `sqllocaldb start MSSQLLocalDB`. If Windows does not know the command, install LocalDB from the link above |
 | `An Application Control policy has blocked this file` | Windows Smart App Control blocks programs that were just built. Fork the repo and run the tests in the Actions tab |
-| `Every_input_has_an_edge_that_can_be_seen` fails | It takes a photo of the screen, and another window was in front. Run it again |
 | You want another SQL Server | Set `HAULDAY_DATABASE` to its connection string, or change the line in `Haulday/App.config` |
 
 ## Contributing
