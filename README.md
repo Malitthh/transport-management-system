@@ -7,8 +7,6 @@ A Windows app for a small transport company. It answers one question all day lon
 
 Two people can book the same truck for the same morning on paper. Then a customer stands next to a packed wardrobe and nobody comes. Haulday makes that impossible: a vehicle has one job a day, whoever books it and however fast.
 
-This repo was called e-Shift Management System before. It is a complete app you can use, read and test, and [142 tests](docs/TEST-STRATEGY.md) watch it.
-
 ![The board: every vehicle, every day of the week, and what is on the road now](docs/screens/board.png)
 
 ## What it does
