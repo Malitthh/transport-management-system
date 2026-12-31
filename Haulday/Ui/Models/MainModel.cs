@@ -45,7 +45,7 @@ namespace Haulday.Ui.Models
         public Page Page { get => _page; private set => Set(ref _page, value); }
         public Command SignOut { get; }
 
-        /// <summary>"olivia, Dispatcher". The demo logins are named after their role, so there once is enough.</summary>
+        /// <summary>"olivia, Dispatcher". Demo logins are named after their role; there once is enough.</summary>
         public string SignedInAs
         {
             get

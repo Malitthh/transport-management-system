@@ -21,7 +21,7 @@ namespace Haulday.Tests.Support
                 picture.Save(Path.Combine(Folder, name + ".png"), ImageFormat.Png);
         }
 
-        /// <summary>A photo of the screen itself, so it shows what a person sees and not what WPF meant to draw.</summary>
+        /// <summary>A photo of the screen itself: what a person sees, not what WPF meant to draw.</summary>
         public static Bitmap Capture(AppWindow app)
         {
             const int oneFrameOnTheScreen = 150;

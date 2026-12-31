@@ -6,12 +6,15 @@
         <ResourceDictionary Source="/Haulday;component/Ui/Theme.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- The box around every input: grey, blue while you type, pale when you may only read. -->
-    <Style x:Key="InputBox" TargetType="Border">
+    <!-- The look of every input: a grey edge, blue while you type, pale when you may only read.
+         It sits on the input and not on the border inside: a PasswordBox removes the style of its border. -->
+    <Style x:Key="Input" TargetType="Control">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Foreground" Value="{StaticResource Ink}" />
         <Setter Property="Background" Value="White" />
         <Setter Property="BorderBrush" Value="{StaticResource Edge}" />
         <Setter Property="BorderThickness" Value="1.5" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Style.Triggers>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
                 <Setter Property="BorderBrush" Value="{StaticResource Blue}" />
@@ -24,17 +27,12 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="Input" TargetType="Control">
-        <Setter Property="Height" Value="40" />
-        <Setter Property="Foreground" Value="{StaticResource Ink}" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-    </Style>
-
     <Style TargetType="TextBox" BasedOn="{StaticResource Input}">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border Style="{StaticResource InputBox}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="8,3,8,0" VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
@@ -45,7 +43,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
-                    <Border Style="{StaticResource InputBox}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="8,3,8,0" VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
@@ -90,7 +89,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">
                     <Grid>
-                        <Border Style="{StaticResource InputBox}" />
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" />
                         <ToggleButton Style="{StaticResource OpenChoices}"
                    IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
                         <ContentPresenter Margin="12,3,32,0" VerticalAlignment="Center" IsHitTestVisible="False"
@@ -130,7 +130,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DatePicker">
                     <Grid x:Name="PART_Root">
-                        <Border Style="{StaticResource InputBox}">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition />
